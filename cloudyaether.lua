@@ -3328,8 +3328,8 @@ getgenv().Library = {
 
         Library:Create( "UIGridLayout", {
             Parent = Layout.Grid.Instance;
-            CellSize = UDim2.new(1 / Layout.Columns, -(Layout.Gap * (Layout.Columns - 1)) / Layout.Columns, 0, Layout.Height);
-            CellPadding = UDim.new(0, Layout.Gap);
+            CellSize = UDim2.new(1 / Layout.Columns, -((Layout.Gap * (Layout.Columns - 1)) / Layout.Columns) - 1, 0, Layout.Height);
+            CellPadding = UDim2.new(0, Layout.Gap, 0, Layout.Gap);
             SortOrder = Enum.SortOrder.LayoutOrder
         })
 
@@ -3504,18 +3504,23 @@ getgenv().Library = {
             })
         end
 
+        local Displayed = {}
+
         local function TintTarget()
             return if Cfg.Selected then 0.88 else 1
         end
 
         Cfg.Layout = function()
-            local Reserve = 6 + (if Cfg.ShowName then 20 else 0) + (if Cfg.ShowRarity then 17 else 0)
+            local RarityOffset = if Cfg.ShowRarity then 17 else 0
+            local NameOffset = if Cfg.ShowName then 20 else 0
+            local Block = 6 + RarityOffset + NameOffset
+            local Bottom = if Cfg.ShowImage then 6 else math.max(6, math.floor((Layout.Height - Block - 7) / 2))
 
             Items.PictureHolder.Instance.Position = UDim2.new(0, 7, 0, 7)
-            Items.PictureHolder.Instance.Size = UDim2.new(1, -14, 1, -(Reserve + 7))
+            Items.PictureHolder.Instance.Size = UDim2.new(1, -14, 1, -(Block + 10))
 
-            Items.Name.Instance.Position = UDim2.new(0.5, 0, 1, -(if Cfg.ShowRarity then 23 else 6))
-            Items.Rarity.Instance.Position = UDim2.new(0.5, 0, 1, -6)
+            Items.Name.Instance.Position = UDim2.new(0.5, 0, 1, -(Bottom + RarityOffset))
+            Items.Rarity.Instance.Position = UDim2.new(0.5, 0, 1, -Bottom)
             Items.Bar.Instance.Position = UDim2.new(0.5, 0, 1, -2)
         end
 
@@ -3534,11 +3539,21 @@ getgenv().Library = {
 
             Cfg.Layout()
 
-            Library:Fade(Items.Name.Instance, "TextTransparency", Cfg.ShowName)
-            Library:Fade(Items.Name.Instance, "BackgroundTransparency", Cfg.ShowName)
-            Library:Fade(Items.Picture.Instance, "ImageTransparency", Cfg.ShowImage)
-            Library:Fade(Items.Rarity.Instance, "TextTransparency", Cfg.ShowRarity)
-            Library:Fade(Items.Bar.Instance, "BackgroundTransparency", Cfg.ShowRarity)
+            if Displayed.Name ~= Cfg.ShowName then
+                Displayed.Name = Cfg.ShowName
+                Library:Fade(Items.Name.Instance, "TextTransparency", Cfg.ShowName)
+            end
+
+            if Displayed.Image ~= Cfg.ShowImage then
+                Displayed.Image = Cfg.ShowImage
+                Library:Fade(Items.Picture.Instance, "ImageTransparency", Cfg.ShowImage)
+            end
+
+            if Displayed.Rarity ~= Cfg.ShowRarity then
+                Displayed.Rarity = Cfg.ShowRarity
+                Library:Fade(Items.Rarity.Instance, "TextTransparency", Cfg.ShowRarity)
+                Library:Fade(Items.Bar.Instance, "BackgroundTransparency", Cfg.ShowRarity)
+            end
         end
 
         Cfg.SetName = function(Text)
